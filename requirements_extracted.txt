@@ -1,0 +1,485 @@
+﻿Offline Voice Assistant using Edge AI
+
+
+A privacy-focused voice assistant that runs completely offline on edge hardware, ensuring zero data leaves the device.
+
+Course Name: EDGE AI ARCHITECTURES AND APPLICATIONS
+Course Code: 23ADE3303A
+
+Submitted by
+
+S. No.
+Name of Team Member
+2300031403
+G Sai Peadhun
+2300030042
+Anu Priya
+2300033858
+I Srinadh Reddy
+2300090368
+A Sriram
+
+
+s
+
+Koneru Lakshmaiah Education Foundation
+(Deemed to be University)
+Department of Computer Science and Engineering
+Academic Year: 2025–2026
+
+
+
+
+
+
+Signature of Faculty Guide (Mrs.Sireesha Raavi)
+Signature of HOD (Mr.V.Viswanath Shenoi)
+
+ACKNOWLEDGEMENT
+
+We take this opportunity to express our sincere gratitude to all those who supported us in successfully completing this project, "Offline Voice Assistant using Edge AI".
+
+First and foremost, we thank our faculty guide Mrs. Sirisha Raavi, Department of Computer Science and Engineering, for her continuous guidance, valuable suggestions, and encouragement throughout the development of this project. Her support has been instrumental in helping us complete this work successfully.
+We also extend our heartfelt thanks to our Head of the Department, Mr. V. Viswanath Shenoi, for providing us with the necessary resources and academic environment to carry out this project efficiently.
+We are grateful to all the faculty members of the Department of Computer Science and Engineering for their constant support and inspiration.
+Finally, we would like to thank our institution, Koneru Lakshmaiah Education Foundation, for providing us with the opportunity and infrastructure to work on this project.
+
+
+
+
+Team Members
+
+G Sai Pradhun
+2300031403
+Anu Priya
+2300030042
+I Srinadh Reddy
+2300033858
+A Sriram
+2300090368
+
+
+
+
+
+
+
+
+
+1
+
+ABSTRACT
+
+
+In the era of smart homes and voice-first interactions, mainstream voice assistants such as Amazon Alexa, Google Assistant, and Apple Siri have become global. However, these systems suffer from three fundamental limitations: they require constant internet connectivity, they upload sensitive voice data to cloud servers raising serious privacy concerns, and they introduce noticeable latency due to network round trips. This project, titled "Offline Voice Assistant using Edge AI", addresses all three challenges by designing and implementing a complete voice assistant that runs entirely on an embedded edge device without any internet connection. It will also remain fully functional in environments with no internet access such as remote industrial sites, tunnels, submarines, or secure government facilities.
+
+The modular architecture of this project allows easy extension to support additional intents, more sophisticated neural network based intent classifiers using TensorFlow Lite, multilingual commands, and integration with home automation protocols like MQTT. The system achieves <1-second response time, 100% offline operation, and complete user data privacy. 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+2
+
+INTRODUCTION
+
+
+This project presents an alternative approach to traditional voice assistants called an Offline Voice Assistant using Edge AI. Instead of sending voice data to the cloud, all processing happens locally on an embedded device. The system uses lightweight offline AI models for speech recognition, intent understanding, and speech synthesis. Everything runs inside Docker containers, making deployment simple and consistent.
+
+The result is a voice assistant that responds in under one second, works perfectly without any internet connection, and guarantees complete privacy because no voice data ever leaves the device. It can control GPIO devices like LEDs, answer time queries, save reminders, and can be easily extended to support more commands. This project demonstrates that a responsive, private, and capable voice assistant can run entirely on low-cost edge hardware without sacrificing user experience.
+
+
+
+OBJECTIVES
+
+
+Develop an offline voice assistant that works without internet.
+Ensure user privacy — no voice data leaves the device.
+Achieve low latency (<1 sec response) using optimized Edge AI models.
+Containerize the application using Docker for easy deployment and scalability.
+Test performance on resource-constrained edge devices.
+Provide a modular architecture that allows adding new intents easily.
+
+
+
+
+
+
+3
+
+METHODOLOGY
+
+The development of the Offline Voice Assistant using Edge AI follows a systematic, modular approach divided into five distinct phases. Each phase builds upon the previous one, ensuring a working voice assistant at every stage.
+
+Phase 1: Hardware and OS Preparation
+Select a suitable edge computing device with audio input/output capabilities.
+Enable necessary interfaces for peripheral communication.
+Verify that the microphone and speaker are detected by the operating system.
+
+Phase 2: Containerization with Docker
+Install Docker Engine and Docker Compose on the device.
+Create Dockerfile with Python 3.9 slim base image.
+Install system dependencies: ALSA, PortAudio, eSpeak.
+Install Python packages: Vosk, PyAudio, RPi.GPIO, datetime.
+Create docker-compose.yml with privileged mode, device mappings, and volume mounts.
+
+Phase 3: Speech-to-Text Implementation
+Download Vosk small English model into container.
+Initialize Vosk recognizer at 16kHz sample rate.
+Capture live microphone audio using PyAudio in 4000-frame chunks.
+Feed audio to recognizer and retrieve JSON output when phrase is complete.
+Extract transcribed text from JSON response.
+
+Phase 4: Intent Classification and Action Execution
+Convert transcribed text to lowercase for case-insensitive matching.
+Use keyword-based approach for command mapping.
+Map each keyword to corresponding action function.
+Execute actions such as fetching time, controlling output pins, or saving data.
+Return response text for unknown commands.
+
+Phase 5: Text-to-Speech Output
+Pass response text to eSpeak-NG command-line tool.
+Generate audible speech through connected speaker.
+Loop back to listening state for next command.
+Log all interactions to local files for debugging.
+
+
+4
+
+TOOLS & TECHOLOGIES USED
+
+
+Hardware
+Component
+Specification
+Edge Device
+Raspberry Pi 4 (4GB RAM) or Jetson Nano
+Microphone
+USB Mic 
+Speaker
+3.5mm jack speaker or USB speaker
+
+
+Software & Libraries
+Category
+Tools
+OS
+Raspberry Pi OS Lite (64-bit) / Ubuntu 20.04
+Container
+Docker, Docker Compose
+STT (Speech-to-Text)
+Vosk (offline, lightweight) 
+Intent/NLP
+Rasa (offline) or custom rule-based + spaCy
+TTS (Text-to-Speech)
+eSpeak-NG 
+Audio Capture
+PyAudio 
+GPIO Control
+RPi.GPIO (Python)
+Orchestration
+Python 3.9+, FastAPI (for internal APIs)
+
+
+
+
+
+
+
+
+
+
+
+
+5
+
+SYSTEM ARCHITECTURE
+
+The diagram illustrates the four key steps of the voice-assistant workflow. It begins with Automatic Speech Recognition (ASR), wherein spoken words are converted into text. Natural Language Processing (NLP) interprets the meaning of the text. In Step 3, the assistant processes the request using a predefined logic or hooks to determine the appropriate action. Finally, Text-to-speech (TTS) converts the response back into spoken words, enabling the assistant to reply vocally. This seamless flow enables an interactive and intelligent voice communication.
+
+
+
+WORKFLOW
+
+
+
+
+6
+
+IMPLEMENTATION
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+7
+
+EXPLAINATION
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+8
+
+
+OUTPUT
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+9
+
+
+APPLICATIONS
+
+
+Privacy-sensitive environments: Medical clinics, law offices, government facilities (no cloud upload).
+Industrial Edge AI: Voice-controlled machinery where internet is unavailable or unsafe.
+Smart Home (Offline): Control lights, fans, curtains without exposing voice data to Google/Amazon.
+Assistive Technology: For elderly/disabled users in remote areas with poor connectivity.
+Education & Demo: Teaching embedded AI concepts in colleges without internet.
+Automotive: In-car assistant that works in tunnels or remote areas.
+Agriculture and Farming: Voice-controlled irrigation pumps and sprinklers in fields without WiFi.
+Healthcare and Telemedicine: Operating room assistants where network connectivity is restricted.
+Security and Surveillance: Voice-activated security system arming/disarming.
+  Disaster Response and Emergency: Search and rescue operations in areas with destroyed infrastructure.
+
+
+
+
+
+
+
+
+
+
+10
+
+CONCLUSION
+
+
+This project successfully demonstrates that a fully functional, privacy-preserving voice assistant can run entirely on edge hardware without cloud or internet dependency. It uses lightweight offline AI models including Vosk for speech recognition and eSpeak-NG for text-to-speech. The assistant reliably executes time queries, GPIO control, and reminder storage while rejecting unrecognized speech. Complete privacy is guaranteed as no voice data ever leaves the device. The Docker-based architecture ensures reproducible deployment across different edge devices.
+
+The modular design allows easy extension for additional intents, neural network classifiers, multilingual support, and home automation integration. This project proves Edge AI is a practical alternative to cloud-centric assistants, offering privacy, low latency, offline operation, and low hardware cost. As edge hardware becomes more powerful, offline voice assistants will become the default choice for privacy-conscious users and mission-critical applications where cloud dependency is unacceptable. Overall, the developed solution is reliable, user-friendly, and highly suitable for modern environments.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+11
+FUTURE SCOPE
+
+
+The Offline Voice Assistant can be further enhanced to support larger-scale deployments and advanced functionalities. Future improvements can make the system more robust, intelligent, and suitable for real-world institutional usage.
+
+Better STT Model
+Integrate Whisper (tiny) for higher accuracy at slight latency cost
+Neural Intent Classifier
+Replace keyword matching with a TensorFlow Lite model
+Wake Word Detection
+Add Porcupine or Snowboy for "Hey Assistant" wake word
+Continuous Learning
+On-device fine-tuning based on user corrections
+Web Dashboard
+Local FastAPI web UI to view logs, add custom intents
+Hardware Upgrade
+Coral Edge TPU for <200ms inference
+Integration with Home Assistant (HASS)
+Full offline home automation via MQTT
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+12
+

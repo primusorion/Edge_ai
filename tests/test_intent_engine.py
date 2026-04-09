@@ -1,0 +1,58 @@
+import unittest
+
+from app.intent_engine import IntentEngine
+
+
+class IntentEngineTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.engine = IntentEngine()
+
+    def test_time_query(self) -> None:
+        intent = self.engine.classify("what time is it")
+        self.assertEqual(intent.name, "time_query")
+
+    def test_time_query_natural_phrase(self) -> None:
+        intent = self.engine.classify("what is the time right now?")
+        self.assertEqual(intent.name, "time_query")
+
+    def test_reminder_add(self) -> None:
+        intent = self.engine.classify("remind me to submit project")
+        self.assertEqual(intent.name, "reminder_add")
+        self.assertEqual(intent.slots["text"], "submit project")
+
+    def test_reminder_add_polite_phrase(self) -> None:
+        intent = self.engine.classify("can you remind me to submit project")
+        self.assertEqual(intent.name, "reminder_add")
+        self.assertEqual(intent.slots["text"], "submit project")
+
+    def test_led_on(self) -> None:
+        intent = self.engine.classify("turn on the led")
+        self.assertEqual(intent.name, "led_on")
+
+    def test_fan_off(self) -> None:
+        intent = self.engine.classify("stop fan")
+        self.assertEqual(intent.name, "fan_off")
+
+    def test_unknown(self) -> None:
+        intent = self.engine.classify("compose a poem")
+        self.assertEqual(intent.name, "unknown")
+
+    def test_identity_query(self) -> None:
+        intent = self.engine.classify("who are you")
+        self.assertEqual(intent.name, "identity_query")
+
+    def test_status_query(self) -> None:
+        intent = self.engine.classify("how are you")
+        self.assertEqual(intent.name, "status_query")
+
+    def test_internet_capability_query(self) -> None:
+        intent = self.engine.classify("can you access the internet?")
+        self.assertEqual(intent.name, "internet_capability_query")
+
+    def test_general_query(self) -> None:
+        intent = self.engine.classify("what is space")
+        self.assertEqual(intent.name, "general_query")
+
+
+if __name__ == "__main__":
+    unittest.main()
