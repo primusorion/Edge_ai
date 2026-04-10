@@ -53,6 +53,14 @@ class IntentEngineTests(unittest.TestCase):
         intent = self.engine.classify("what is space")
         self.assertEqual(intent.name, "general_query")
 
+    def test_general_query_how_to_phrase(self) -> None:
+        intent = self.engine.classify("how to bake a cookie")
+        self.assertEqual(intent.name, "general_query")
+
+    def test_general_query_help_in_sentence(self) -> None:
+        intent = self.engine.classify("can you help me how to make a cookie")
+        self.assertEqual(intent.name, "general_query")
+
 
 if __name__ == "__main__":
     unittest.main()

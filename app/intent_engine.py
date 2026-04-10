@@ -29,10 +29,19 @@ class IntentEngine:
     _on_words = {"on", "enable", "start", "activate"}
     _off_words = {"off", "disable", "stop", "deactivate"}
     _general_question_patterns = (
-        re.compile(r"^(?:what is|what are|who is|who are)\s+.+$"),
+        re.compile(r"^(?:what is|what are|who is|who are|how to|how do i|how can i)\s+.+$"),
         re.compile(r"^(?:tell me about|explain|define|describe)\s+.+$"),
-        re.compile(r"^(?:why|how|where|when)\s+.+\?$"),
+        re.compile(r"^(?:can you tell me|could you tell me|can you explain|could you explain)\s+.+$"),
+        re.compile(r"^(?:why|how|where|when|which)\s+.+$"),
     )
+    _help_phrases = {
+        "help",
+        "show help",
+        "show commands",
+        "commands",
+        "what can you do",
+        "what are your features",
+    }
 
     def classify(self, text: str) -> Intent:
         normalized = self._normalize(text)
@@ -61,10 +70,7 @@ class IntentEngine:
         if self._contains_any(normalized, ("thanks", "thank you", "thx")):
             return Intent(name="gratitude")
 
-        if self._contains_any(
-            normalized,
-            ("help", "what can you do", "commands", "what are your features"),
-        ):
+        if self._is_help_query(normalized):
             return Intent(name="help")
 
         if self._is_time_query(tokens):
@@ -154,7 +160,19 @@ class IntentEngine:
         for pattern in self._general_question_patterns:
             if pattern.match(normalized):
                 return True
-        return normalized.endswith("?") and len(normalized.split()) >= 3
+
+        if " how to " in f" {normalized} ":
+            return True
+
+        return (
+            len(normalized.split()) >= 4
+            and normalized.startswith(("can you", "could you", "would you"))
+        )
+
+    def _is_help_query(self, normalized: str) -> bool:
+        if normalized in self._help_phrases:
+            return True
+        return normalized.startswith("help ") or normalized.endswith(" help")
 
     def _is_greeting(self, tokens: set, normalized: str) -> bool:
         if tokens.intersection({"hello", "hi", "hey"}):

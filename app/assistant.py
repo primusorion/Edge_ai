@@ -66,8 +66,10 @@ class OfflineVoiceAssistant:
 
         intent = self.intent_engine.classify(normalized)
         result = self.actions.run(intent)
+        llm_attempted = False
 
         if result.allow_llm_fallback and self.llm is not None and normalized:
+            llm_attempted = True
             llm_reply = self.llm.generate_reply(normalized, self.chat_history)
             if llm_reply:
                 result = ActionResult(
@@ -86,6 +88,18 @@ class OfflineVoiceAssistant:
                     should_exit=result.should_exit,
                     allow_llm_fallback=False,
                 )
+
+        if result.allow_llm_fallback and llm_attempted:
+            result = ActionResult(
+                intent="llm_unavailable",
+                response=(
+                    "I could not reach the local LLM right now. "
+                    "Please start Ollama and make sure the model "
+                    f"{self.settings.ollama_model} is available."
+                ),
+                should_exit=result.should_exit,
+                allow_llm_fallback=False,
+            )
 
         self._append_history("assistant", result.response)
         self.logger.log(normalized, result.intent, result.response)
