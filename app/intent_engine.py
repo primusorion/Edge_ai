@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 import re
-from typing import Dict
+from typing import Dict, Optional
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,9 @@ class IntentEngine:
         re.compile(r"^(?:can you tell me|could you tell me|can you explain|could you explain)\s+.+$"),
         re.compile(r"^(?:why|how|where|when|which)\s+.+$"),
     )
+    _open_app_pattern = re.compile(
+        r"^(?:can you\s+|could you\s+|please\s+)?(?:open|launch|run|start)\s+(?:the\s+)?(?:app\s+)?(?P<app>[a-z0-9][a-z0-9\s._-]*)$"
+    )
     _help_phrases = {
         "help",
         "show help",
@@ -66,6 +69,26 @@ class IntentEngine:
 
         if self._is_internet_query(normalized, tokens):
             return Intent(name="internet_capability_query")
+
+        file_slots = self._extract_file_create_slots(normalized, tokens)
+        if file_slots is not None:
+            return Intent(name="file_create_request", slots=file_slots)
+
+        file_list_slots = self._extract_file_list_slots(normalized, tokens)
+        if file_list_slots is not None:
+            return Intent(name="file_list_query", slots=file_list_slots)
+
+        if self._is_drive_list_query(normalized, tokens):
+            return Intent(name="drive_list_query")
+
+        app_name = self._extract_app_name(normalized)
+        if app_name:
+            return Intent(name="app_open_request", slots={"app": app_name})
+        if self._is_app_open_query(normalized):
+            return Intent(name="app_open_request")
+
+        if self._is_network_info_query(normalized, tokens):
+            return Intent(name="network_info_query")
 
         if self._contains_any(normalized, ("thanks", "thank you", "thx")):
             return Intent(name="gratitude")
@@ -156,6 +179,186 @@ class IntentEngine:
             ),
         )
 
+    def _extract_file_create_slots(
+        self, normalized: str, tokens: set
+    ) -> Optional[Dict[str, str]]:
+        if "file" not in tokens:
+            return None
+
+        if not tokens.intersection({"create", "make", "new"}) and not self._contains_any(
+            normalized,
+            ("create file", "make file", "new file"),
+        ):
+            return None
+
+        slots: Dict[str, str] = {}
+
+        filename = self._extract_filename(normalized)
+        if filename:
+            slots["filename"] = filename
+
+        drive = self._extract_drive_letter(normalized)
+        if drive:
+            slots["drive"] = drive
+
+        return slots
+
+    def _extract_file_list_slots(
+        self, normalized: str, tokens: set
+    ) -> Optional[Dict[str, str]]:
+        if not tokens.intersection({"file", "files", "folder", "folders", "items"}):
+            return None
+
+        if not self._contains_any(
+            normalized,
+            (
+                "list",
+                "show",
+                "what are",
+                "what is",
+                "which",
+                "display",
+            ),
+        ):
+            return None
+
+        slots: Dict[str, str] = {}
+        drive = self._extract_drive_letter(normalized)
+        if drive:
+            slots["drive"] = drive
+
+        path_hint = self._extract_file_list_path(normalized, drive)
+        if path_hint:
+            slots["path"] = path_hint
+
+        return slots
+
+    def _extract_file_list_path(self, normalized: str, drive: str) -> str:
+        match = re.search(
+            r"\b(?:in|inside|from|on)\s+(?P<path>[a-z0-9._/\\ -]+)$",
+            normalized,
+        )
+        if not match:
+            return ""
+
+        candidate = match.group("path").strip()
+        candidate = re.sub(r"\s+drive\b", "", candidate).strip()
+
+        if drive:
+            drive_lower = drive.lower()
+            if candidate in {drive_lower, f"{drive_lower}:", f"{drive_lower}:/", f"{drive_lower}:\\"}:
+                return ""
+            candidate = re.sub(rf"^{drive_lower}\s+", "", candidate).strip()
+
+        candidate = candidate.strip("/\\ ")
+        if not candidate:
+            return ""
+
+        if candidate in {"file", "files", "folder", "folders", "drive", "drives"}:
+            return ""
+
+        return candidate
+
+    def _extract_filename(self, normalized: str) -> str:
+        named_match = re.search(
+            r"(?:named|called|name it|name)\s+(?:as\s+)?(?P<filename>[a-z0-9][a-z0-9._ -]*)",
+            normalized,
+        )
+        if named_match:
+            candidate = named_match.group("filename").strip()
+            return self._strip_trailing_location_phrase(candidate)
+
+        direct_match = re.search(
+            r"(?:create|make|new)\s+(?:a\s+)?file\s+(?P<filename>[a-z0-9][a-z0-9._ -]*)",
+            normalized,
+        )
+        if direct_match:
+            candidate = self._strip_trailing_location_phrase(
+                direct_match.group("filename").strip()
+            )
+            if candidate not in {"in", "on", "into", "inside", "named", "called"}:
+                return candidate
+
+        return ""
+
+    def _strip_trailing_location_phrase(self, filename_text: str) -> str:
+        trimmed = re.sub(
+            r"\s+(?:in|on|at|inside|into)\s+[a-z]:?(?:\s+drive)?\b.*$",
+            "",
+            filename_text,
+        )
+        return trimmed.strip()
+
+    def _extract_drive_letter(self, normalized: str) -> str:
+        drive_patterns = (
+            r"\b([a-z])\s*drive\b",
+            r"\bdrive\s+([a-z])\b",
+            r"\b([a-z]):\b",
+            r"\b(?:in|on|from)\s+([a-z])\b",
+        )
+        for pattern in drive_patterns:
+            match = re.search(pattern, normalized)
+            if match:
+                return match.group(1).upper()
+        return ""
+
+    def _is_drive_list_query(self, normalized: str, tokens: set) -> bool:
+        if not tokens.intersection({"drive", "drives", "disk", "disks"}):
+            return False
+        if self._contains_any(
+            normalized,
+            (
+                "list drives",
+                "show drives",
+                "available drives",
+                "scan drives",
+                "which drives",
+                "what drives",
+                "how many drives",
+                "number of drives",
+                "drives are there",
+            ),
+        ):
+            return True
+
+        return bool(tokens.intersection({"how", "many", "count", "number"}))
+
+    def _extract_app_name(self, normalized: str) -> str:
+        match = self._open_app_pattern.match(normalized)
+        if not match:
+            return ""
+        app_name = match.group("app").strip()
+        if app_name in {"app", "application", "this app"}:
+            return ""
+        return app_name
+
+    def _is_app_open_query(self, normalized: str) -> bool:
+        return bool(
+            re.match(
+                r"^(?:can you\s+|could you\s+|please\s+)?(?:open|launch|run)\s+(?:an?\s+)?(?:app|application)\b",
+                normalized,
+            )
+        )
+
+    def _is_network_info_query(self, normalized: str, tokens: set) -> bool:
+        if not tokens.intersection(
+            {"network", "wifi", "lan", "ip", "device", "devices", "private"}
+        ):
+            return False
+        return self._contains_any(
+            normalized,
+            (
+                "network info",
+                "network status",
+                "scan network",
+                "private network",
+                "local network",
+                "show network",
+                "connected devices",
+                "list devices",
+            ),
+        )
+
     def _is_general_query(self, normalized: str) -> bool:
         for pattern in self._general_question_patterns:
             if pattern.match(normalized):
@@ -190,7 +393,7 @@ class IntentEngine:
     @staticmethod
     def _normalize(text: str) -> str:
         lowered = text.lower().strip()
-        cleaned = re.sub(r"[^a-z0-9\s]", " ", lowered)
+        cleaned = re.sub(r"[^a-z0-9\s._:/\\-]", " ", lowered)
         return " ".join(cleaned.split())
 
     @staticmethod

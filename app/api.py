@@ -40,6 +40,12 @@ def capabilities() -> dict:
         "web_ui": True,
         "voice_input": "browser_speech_api",
         "voice_output": "browser_speech_synthesis",
+        "system_automation": [
+            "drive_listing",
+            "file_creation",
+            "app_launch",
+            "network_snapshot",
+        ],
         "llm_fallback_enabled": assistant.llm_enabled,
         "ollama_model": assistant.settings.ollama_model if assistant.llm_enabled else None,
     }
@@ -52,6 +58,7 @@ def run_command(payload: CommandRequest) -> dict:
         "intent": result.intent,
         "response": result.response,
         "should_exit": result.should_exit,
+        "context": result.context,
     }
 
 

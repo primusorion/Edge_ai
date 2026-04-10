@@ -187,7 +187,7 @@
       <button id="send" type="submit">Send</button>
       <button id="mic" type="button">Mic</button>
     </form>
-    <p class="hint">Mic uses browser speech recognition when available. For strict offline voice input, use device mic mode in terminal.</p>
+    <p class="hint">Try: list available drives, create file named notes, open notepad, show network info. Mic uses browser speech recognition when available.</p>
   </main>
 
   <script>
@@ -208,9 +208,28 @@
       feed.scrollTop = feed.scrollHeight;
     }
 
-    async function sendText(text) {
+    function shouldAutoRelisten(data) {
+      return data?.context?.awaiting_confirmation === 'app_open';
+    }
+
+    function startMicCaptureWithDelay() {
+      if (!recognition) return;
+      if (micBtn.classList.contains('listening')) return;
+
+      window.setTimeout(() => {
+        try {
+          recognition.start();
+        } catch {
+          // Ignore recognition state race conditions.
+        }
+      }, 220);
+    }
+
+    async function sendText(text, options = {}) {
       const message = text.trim();
       if (!message) return;
+
+      const fromMic = Boolean(options.fromMic);
 
       addMessage('user', message);
       promptEl.value = '';
@@ -229,6 +248,10 @@
 
         const data = await res.json();
         addMessage('assistant', data.response);
+
+        if (fromMic && shouldAutoRelisten(data)) {
+          startMicCaptureWithDelay();
+        }
 
         if (speechOutEnabled && 'speechSynthesis' in window) {
           const utt = new SpeechSynthesisUtterance(data.response);
@@ -278,7 +301,7 @@
       recognition.onresult = (event) => {
         const text = event.results?.[0]?.[0]?.transcript || '';
         if (text) {
-          sendText(text);
+          sendText(text, { fromMic: true });
         }
       };
 
@@ -293,17 +316,17 @@
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      sendText(promptEl.value);
+      sendText(promptEl.value, { fromMic: false });
     });
 
     promptEl.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault();
-        sendText(promptEl.value);
+        sendText(promptEl.value, { fromMic: false });
       }
     });
 
-    addMessage('assistant', 'Hi, I am ready. Ask me something naturally.');
+    addMessage('assistant', 'Hi, I am ready. You can ask for time/date, create files on a drive, open apps, or check local network info.');
     loadCapabilities();
     setupMic();
   </script>

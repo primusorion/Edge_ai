@@ -61,6 +61,49 @@ class IntentEngineTests(unittest.TestCase):
         intent = self.engine.classify("can you help me how to make a cookie")
         self.assertEqual(intent.name, "general_query")
 
+    def test_drive_list_query(self) -> None:
+        intent = self.engine.classify("list available drives")
+        self.assertEqual(intent.name, "drive_list_query")
+
+    def test_drive_list_query_how_many_phrase(self) -> None:
+        intent = self.engine.classify("can you tell me how many drives are there in this pc")
+        self.assertEqual(intent.name, "drive_list_query")
+
+    def test_file_create_query_with_slots(self) -> None:
+        intent = self.engine.classify("create file named report.txt in d drive")
+        self.assertEqual(intent.name, "file_create_request")
+        self.assertEqual(intent.slots.get("filename"), "report.txt")
+        self.assertEqual(intent.slots.get("drive"), "D")
+
+    def test_file_create_query_with_spaced_filename(self) -> None:
+        intent = self.engine.classify("make a file in c drive and name it test 1")
+        self.assertEqual(intent.name, "file_create_request")
+        self.assertEqual(intent.slots.get("filename"), "test 1")
+        self.assertEqual(intent.slots.get("drive"), "C")
+
+    def test_open_app_query(self) -> None:
+        intent = self.engine.classify("open notepad")
+        self.assertEqual(intent.name, "app_open_request")
+        self.assertEqual(intent.slots.get("app"), "notepad")
+
+    def test_network_info_query(self) -> None:
+        intent = self.engine.classify("show network info")
+        self.assertEqual(intent.name, "network_info_query")
+
+    def test_file_list_query_with_drive(self) -> None:
+        intent = self.engine.classify("what are the files in z")
+        self.assertEqual(intent.name, "file_list_query")
+        self.assertEqual(intent.slots.get("drive"), "Z")
+
+    def test_file_list_query_without_drive(self) -> None:
+        intent = self.engine.classify("show files")
+        self.assertEqual(intent.name, "file_list_query")
+
+    def test_file_list_query_with_folder_path(self) -> None:
+        intent = self.engine.classify("can you list the files in val/")
+        self.assertEqual(intent.name, "file_list_query")
+        self.assertEqual(intent.slots.get("path"), "val")
+
 
 if __name__ == "__main__":
     unittest.main()

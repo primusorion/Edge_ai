@@ -48,6 +48,11 @@ This project solves that by keeping all processing local using offline STT, loca
 - "turn on fan" / "stop fan"
 - "remind me to submit the report"
 - "list reminders"
+- "list available drives"
+- "create file named notes in d drive"
+- "make a file named homework" (assistant asks follow-up for drive)
+- "open notepad" / "open calculator"
+- "show network info"
 - "who are you"
 - "how are you"
 - "can you access internet"
